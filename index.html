@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creative Media Portfolio Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #111111;
+    --text: #ffffff;
+    --text-muted: rgba(255, 255, 255, 0.6);
+    --nav-height: 4em;
+    --split-ratio: 70vw;
+    --sidebar-ratio: 30vw;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ========== UNIFIED NAVIGATION SYSTEM ========== */
+  .nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--nav-height);
+    background: var(--bg);
+    z-index: 100;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .nav__container {
+    height: 100%;
+    padding: 0 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2rem;
+  }
+  .nav__left {
+    display: flex;
+    align-items: center;
+    gap: 2.5rem;
+  }
+  .brand-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .filter-menu {
+    display: flex;
+    gap: 1.5rem;
+    list-style: none;
+  }
+  .filter-link {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 500;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.5rem 0;
+    position: relative;
+    transition: color 0.3s ease;
+  }
+  .filter-link:hover, .filter-link.active {
+    color: var(--text);
+  }
+  .filter-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--text);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  .filter-link.active::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  .nav__right {
+    flex: 1;
+    display: flex;
+    justify-content: flex-end;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .nav-meta-display {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  .nav-meta-display.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .nav-meta-display strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* ========== NON-DESTRUCTIVE DUAL VIEWPORT INTERFACE ========== */
+  
+  /* Axis 1: The Horizontal Mosaic Strip (30% Window on Open) */
+  .grid-viewport {
+    position: fixed;
+    top: var(--nav-height);
+    left: 0;
+    width: 100vw;
+    height: calc(100vh - var(--nav-height));
+    overflow-x: auto;
+    overflow-y: hidden;
+    cursor: grab;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    z-index: 20;
+    transition: left 0.75s cubic-bezier(0.76, 0, 0.24, 1), width 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  .grid-viewport::-webkit-scrollbar { display: none; }
+  .grid-viewport:active { cursor: grabbing; }
+
+  .grid-track {
+    display: flex;
+    gap: 3px;
+    height: 100%;
+    width: max-content;
+    padding-right: 3px;
+  }
+  .grid-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    height: 100%;
+  }
+
+  /* Mixed Structural Ratio Asset Blocks */
+  .col-1 { width: 340px; }
+  .col-2 { width: 290px; }
+  .col-3 { width: 380px; }
+  .col-4 { width: 260px; }
+  .col-5 { width: 310px; }
+
+  /* Fluid Architectural Tiles */
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.5rem;
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    background-color: var(--surface);
+    transition: background-color 0.4s ease;
+  }
+  .tile__bg {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    transform: scale(1);
+    transition: transform 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+    z-index: 0;
+  }
+  .tile__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 100%);
+    z-index: 1;
+    transition: opacity 0.4s ease;
+  }
+  .tile__eyebrow {
+    position: relative;
+    z-index: 2;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    transform: translateY(5px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  .tile__title {
+    position: relative;
+    z-index: 2;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+    line-height: 1.2;
+    transform: translateY(10px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  .tile__footer {
+    position: relative;
+    z-index: 2;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    transform: translateY(-5px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  /* Fluid Interactive States Triggered Anywhere */
+  .tile:hover .tile__bg { transform: scale(1.06); }
+  .tile:hover .tile__eyebrow,
+  .tile:hover .tile__title,
+  .tile:hover .tile__footer {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  
+  /* Selected active visual highlight inside mosaic track */
+  .tile.active-selected::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 3px solid #ffffff;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  /* Axis 2: Infinite Vertical Drop Canvas Workspace (70% Canvas Width) */
+  .project-view {
+    position: fixed;
+    top: var(--nav-height);
+    left: calc(var(--split-ratio) * -1);
+    width: var(--split-ratio);
+    height: calc(100vh - var(--nav-height));
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--bg);
+    z-index: 10;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    transition: left 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  
+  /* Global State Architecture Trigger */
+  body.project-open .grid-viewport {
+    left: var(--split-ratio);
+    width: var(--sidebar-ratio);
+  }
+  body.project-open .project-view {
+    left: 0;
+  }
+
+  /* Vertical Case Study Layout Content Blocks */
+  .project-hero {
+    width: 100%;
+    height: 65vh;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    padding: 3.5rem;
+    background-size: cover;
+    background-position: center;
+  }
+  .project-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--bg) 0%, rgba(0,0,0,0.4) 100%);
+  }
+  .project-hero__details {
+    position: relative;
+    z-index: 2;
+    max-width: 750px;
+  }
+  .project-hero__client {
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+  }
+  .project-hero__title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 4vw, 4.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  .project-body {
+    padding: 4rem 3.5rem;
+    max-width: 850px;
+  }
+  .project-narrative-summary {
+    font-family: 'Syne', sans-serif;
+    font-weight: 500;
+    font-size: clamp(1.3rem, 2vw, 2.2rem);
+    line-height: 1.4;
+    color: #ffffff;
+    margin-bottom: 3rem;
+  }
+  .project-editorial-block {
+    margin-bottom: 4rem;
+  }
+  .project-editorial-block p {
+    font-size: 1.1rem;
+    line-height: 1.75;
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+  }
+  .project-media-showcase {
+    width: 100%;
+    margin-top: 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .showcase-img {
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+    display: block;
+    background-color: var(--surface);
+  }
+
+  /* Clean Inline Close Interactive Token */
+  .close-workspace {
+    position: sticky;
+    top: 1.5rem;
+    left: 100%;
+    margin-right: 1.5rem;
+    z-index: 30;
+    width: 40px;
+    height: 40px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--text);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: all 0.3s ease;
+  }
+  .close-workspace:hover {
+    background: #ffffff;
+    color: #000000;
+    transform: scale(1.05);
+  }
+
+  /* Responsive Adjustments */
+  @media (max-width: 1024px) {
+    :root {
+      --split-ratio: 60vw;
+      --sidebar-ratio: 40vw;
+    }
+    .project-hero { padding: 2rem; }
+    .project-body { padding: 3rem 2rem; }
+  }
+
+  @media (max-width: 768px) {
+    body.project-open .grid-viewport {
+      display: none; /* Auto-collapse split channel on micro viewports */
+    }
+    :root {
+      --split-ratio: 100vw;
+    }
+    .nav__right { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- UNIFIED GLOBAL NAVIGATION BAR -->
+<nav class="nav">
+  <div class="nav__container">
+    <div class="nav__left">
+      <a href="#" class="brand-logo" onclick="closeActiveWorkspace(); return false;">mangi11</a>
+      <ul class="filter-menu">
+        <li><button class="filter-link active" data-filter="all">All Systems</button></li>
+        <li><button class="filter-link" data-filter="identity">Identity</button></li>
+        <li><button class="filter-link" data-filter="campaign">Campaign</button></li>
+        <li><button class="filter-link" data-filter="digital">Digital</button></li>
+      </ul>
+    </div>
+    <div class="nav__right">
+      <div class="nav-meta-display" id="navMetaDisplay">
+        <span>Active Focus Block:</span>
+        <span id="metaProjectName"><strong>—</strong></span>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- AXIS 1: THE PERSISTENT HORIZONTAL TRACK MOSAIC -->
+<div class="grid-viewport" id="gridViewport">
+  <div class="grid-track" id="gridTrack"></div>
+</div>
+
+<!-- AXIS 2: THE 70% VERTICAL SCROLL DROP WORKSPACE -->
+<main class="project-view" id="projectView">
+  <button class="close-workspace" onclick="closeActiveWorkspace()" aria-label="Collapse Workspace">×</button>
+  <div class="project-hero" id="projectHero">
+    <div class="project-hero__details">
+      <div class="project-hero__client" id="projectClient">—</div>
+      <h1 class="project-hero__title" id="projectTitle">—</h1>
+    </div>
+  </div>
+  <div class="project-body">
+    <div class="project-narrative-summary" id="projectSummary">—</div>
+    <div class="project-editorial-block">
+      <p>This initiative leverages modern structural design patterns and complex digital media assets to redefine conventional presentation boundaries. By implementing real-time spatial responsive scaling paradigms, the communication framework bridges functional architectural execution with raw expressive creative design languages.</p>
+      <p>Through highly targeted user engagement models, the deployment phase ensured optimal performance across complex web nodes while retaining distinct aesthetic authenticity throughout the layout lifecycles.</p>
+    </div>
+    <div class="project-media-showcase" id="projectShowcase"></div>
+  </div>
+</main>
+
+<script>
+// ========== HIGH RESOLUTION MASTER GUB ASSETS ==========
+const masterImages = [
+  "https://raw.githubusercontent.com/danielmisericordias11/daniels-images/main/Masterpiece_commercial_business_card_mockup._202606181506.jpeg",
+  "https://raw.githubusercontent.com/danielmisericordias11/daniels-images/main/Luxury_executive_business_card_mockup_202606181511.jpeg",
+  "https://raw.githubusercontent.com/danielmisericordias11/daniels-images/main/ultra-photorealistic-premium-business-ca_TMnS-IA7XOeNQZVSa8vMvA_nJSel9UuTlq46t8X1vqE-A_cover.jpg",
+  "https://raw.githubusercontent.com/danielmisericordias11/daniels-images/main/Gemini_Generated_Image_wy17nvwy17nvwy17.png",
+  "https://raw.githubusercontent.com/danielmisericordias11/daniels-images/main/Gemini_Generated_Image_bii9jsbii9jsbii9.png"
+];
+
+// Cleaner fallback system for remaining mosaic tiles using modern creative studio gradients
+const structuralColorGradients = [
+  "linear-gradient(135deg, #1e1e24 0%, #0a0a0c 100%)",
+  "linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)",
+  "linear-gradient(135deg, #141e30 0%, #243b55 100%)",
+  "linear-gradient(135deg, #232526 0%, #414345 100%)",
+  "linear-gradient(135deg, #000000 0%, #434343 100%)"
+];
+
+// ========== 33 HIGH CREATIVE INTERACTIVE PROJECTS CONFIGURATION MATRIX ==========
+const structuralTerms = [
+  "Kinetic Typographic", "Anamorphic Visual", "Monolithic Space", "Generative Chromatic", "Hyper-Staged Narrative",
+  "Liquid Vector", "Asymmetric Layout", "Synchronized Interface", "Parametric Digital", "Subversive Content",
+  "Atmospheric Motion", "Polymorphic Brand", "Orthogonal Creative", "Isomorphic Dynamic", "Velocity-Driven Design",
+  "Phenomenological Spatial", "Meta-Modern Structural", "Algorithmic Layout", "Tectonic Media", "Quantum Aesthetic",
+  "Logarithmic Brand", "Micro-Interactive System", "Cryptographic Visual", "Synthetic Realism", "High-Fidelity Context",
+  "Neoteric Vector", "Dynamic Structural", "Resonant Editorial", "Complex Media", "Aperiodic Brand",
+  "Holographic Canvas", "Prototypal Kinetic", "Architectural Matrix"
+];
+
+const functionalOutputs = [
+  "Frameworks", "Systems", "Topographies", "Blueprints", "Paradigms", "Ecologies", "Choreography", "Manifestos",
+  "Taxonomy", "Protocols", "Archetypes", "Realities", "Architectures", "Scales", "Geometries", "Interfaces",
+  "Cadences", "Relics", "Sculpting", "Canvases", "Nodes", "Matrices", "Layers", "Environments", "Pipelines"
+];
+
+const designSectors = [
+  "Innovate Labs", "Cortex Tech", "Vortex Digital", "Synthetix Media", "Aura Architecture", "Vector Nexus",
+  "Stratum Studios", "Apex Collective", "Prism Interactive", "Omicron Engineering", "Neural Networks", "Helix Lab"
+];
+
+const filterCategories = ["identity", "campaign", "digital"];
+
+const projects = Array.from({ length: 33 }, (_, idx) => {
+  const term = structuralTerms[idx % structuralTerms.length];
+  const output = functionalOutputs[idx % functionalOutputs.length];
+  const client = designSectors[idx % designSectors.length];
+  const headline = `${term} ${output}`;
+  const useImage = idx < 15; // Assign the 5 user images cyclically to the first 15 tiles
+  
+  return {
+    id: idx + 1,
+    headline: headline,
+    client: client,
+    filter: filterCategories[idx % filterCategories.length],
+    category: "Creative Media",
+    isImage: useImage,
+    assetStyle: useImage ? masterImages[idx % masterImages.length] : structuralColorGradients[idx % structuralColorGradients.length],
+    desc: `An experimental deployment analyzing the boundaries of ${headline.toLowerCase()} across integrated physical and cloud media infrastructures.`
+  };
+});
+
+// ========== VIEWPORT DISPLAY INJECTOR ENGINE ==========
+const gridTrack = document.getElementById('gridTrack');
+const gridViewport = document.getElementById('gridViewport');
+let activeWorkspaceId = null;
+
+const colHeights = [0.55, 0.45, 0.62, 0.38, 0.50];
+
+function generateDynamicMosaicTrack(filterType = 'all') {
+  gridTrack.innerHTML = '';
+  const collection = filterType === 'all' ? projects : projects.filter(p => p.filter === filterType);
+  
+  // Calculate appropriate column structure depending on display density
+  const totalCols = 6;
+  const multiColumns = Array.from({ length: totalCols }, () => []);
+  const trackHeuristics = Array(totalCols).fill(0);
+
+  collection.forEach((project) => {
+    const targetingIndex = trackHeuristics.indexOf(Math.min(...trackHeuristics));
+    multiColumns[targetingIndex].push(project);
+    trackHeuristics[targetingIndex] += colHeights[project.id % colHeights.length];
+  });
+
+  multiColumns.forEach((colData, colIdx) => {
+    if (colData.length === 0) return;
+
+    const colNode = document.createElement('div');
+    colNode.className = `grid-col col-${(colIdx % 5) + 1}`;
+    
+    const combinedWeight = colData.reduce((acc, p) => acc + colHeights[p.id % colHeights.length], 0);
+
+    colData.forEach((p) => {
+      const balanceWeight = colHeights[p.id % colHeights.length];
+      const assignedHeight = (balanceWeight / combinedWeight) * 100;
+
+      const tileNode = document.createElement('div');
+      tileNode.className = `tile tile-id-${p.id}`;
+      tileNode.style.height = `${assignedHeight}%`;
+      if (activeWorkspaceId === p.id) tileNode.classList.add('active-selected');
+
+      const visualMarkup = p.isImage 
+        ? `<div class="tile__bg" style="background-image: url('${p.assetStyle}');"></div>`
+        : `<div class="tile__bg" style="background: ${p.assetStyle};"></div>`;
+
+      tileNode.innerHTML = `
+        ${visualMarkup}
+        <div class="tile__overlay"></div>
+        <div class="tile__eyebrow">${p.category}</div>
+        <div class="tile__title">${p.headline}</div>
+        <div class="tile__footer">${p.client}</div>
+      `;
+
+      tileNode.addEventListener('click', () => triggerWorkspaceSplit(p, tileNode));
+      colNode.appendChild(tileNode);
+    });
+
+    gridTrack.appendChild(colNode);
+  });
+
+  gsap.fromTo('.grid-track .tile', 
+    { opacity: 0, scale: 0.98 }, 
+    { opacity: 1, scale: 1, duration: 0.6, ease: 'power3.out', stagger: 0.015 }
+  );
+}
+
+// ========== ACTIVE WORKING AXIS SPLIT MATRIX EXECUTION ==========
+const projectView = document.getElementById('projectView');
+const projectHero = document.getElementById('projectHero');
+const projectClient = document.getElementById('projectClient');
+const projectTitle = document.getElementById('projectTitle');
+const projectSummary = document.getElementById('projectSummary');
+const projectShowcase = document.getElementById('projectShowcase');
+const navMetaDisplay = document.getElementById('navMetaDisplay');
+const metaProjectName = document.getElementById('metaProjectName');
+
+function triggerWorkspaceSplit(project, domNode) {
+  document.querySelectorAll('.tile').forEach(t => t.classList.remove('active-selected'));
+  domNode.classList.add('active-selected');
+  
+  activeWorkspaceId = project.id;
+
+  // Build the secondary vertical image layouts dynamically using user repository assets
+  projectShowcase.innerHTML = '';
+  masterImages.forEach(imgUrl => {
+    const img = document.createElement('img');
+    img.src = imgUrl;
+    img.className = 'showcase-img';
+    img.alt = 'Editorial Detail Core Graphic Asset';
+    projectShowcase.appendChild(img);
+  });
+
+  // Inject content fields into vertical column layout
+  if (project.isImage) {
+    projectHero.style.backgroundImage = `url('${project.assetStyle}')`;
+    projectHero.style.backgroundColor = 'transparent';
+  } else {
+    projectHero.style.backgroundImage = 'none';
+    projectHero.style.background = project.assetStyle;
+  }
+  
+  projectClient.innerText = `${project.client} / core profile`;
+  projectTitle.innerText = project.headline;
+  projectSummary.innerText = project.desc;
+
+  metaProjectName.innerHTML = `<strong>${project.headline}</strong> (${project.filter.toUpperCase()})`;
+  navMetaDisplay.classList.add('visible');
+
+  // Trigger non-destructive CSS framework split transformation
+  document.body.classList.add('project-open');
+  
+  // Custom smart-scroll logic smoothly centers view on active item inside split sidebar
+  const activeBounds = domNode.getBoundingClientRect();
+  const viewportBounds = gridViewport.getBoundingClientRect();
+  if (activeBounds.left < viewportBounds.left || activeBounds.right > viewportBounds.right) {
+    gridViewport.scrollTo({
+      left: gridViewport.scrollLeft + (activeBounds.left - viewportBounds.left) - 20,
+      behavior: 'smooth'
+    });
+  }
+
+  gsap.fromTo('#projectView .project-hero__details, #projectView .project-body > *',
+    { opacity: 0, y: 30 },
+    { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: 0.08, delay: 0.1 }
+  );
+}
+
+function closeActiveWorkspace() {
+  document.body.classList.remove('project-open');
+  navMetaDisplay.classList.remove('visible');
+  document.querySelectorAll('.tile').forEach(t => t.classList.remove('active-selected'));
+  activeWorkspaceId = null;
+}
+
+// ========== ROBUST KINETIC DRAG ENGINE PROTOCOL ==========
+let trackDown = false, originX = 0, trackScrollLeft = 0, momentumVelocity = 0, historicalX = 0, timerTick = 0, kineticLoopId = null;
+
+gridViewport.addEventListener('wheel', (e) => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+    e.preventDefault();
+    gridViewport.scrollLeft += e.deltaY * 1.3;
+  }
+}, { passive: false });
+
+gridViewport.addEventListener('mousedown', (e) => {
+  trackDown = true;
+  originX = e.pageX;
+  trackScrollLeft = gridViewport.scrollLeft;
+  historicalX = e.pageX;
+  timerTick = Date.now();
+  momentumVelocity = 0;
+  cancelAnimationFrame(kineticLoopId);
+});
+
+gridViewport.addEventListener('mouseleave', () => { if (trackDown) { trackDown = false; triggerVelocityDeceleration(); } });
+gridViewport.addEventListener('mouseup', () => { if (trackDown) { trackDown = false; triggerVelocityDeceleration(); } });
+
+gridViewport.addEventListener('mousemove', (e) => {
+  if (!trackDown) return;
+  e.preventDefault();
+  const currentMoveX = e.pageX;
+  const horizontalShift = (currentMoveX - originX) * 1.4;
+  gridViewport.scrollLeft = trackScrollLeft - horizontalShift;
+  
+  const currentTick = Date.now();
+  const sliceTime = currentTick - timerTick;
+  if (sliceTime > 0) momentumVelocity = (currentMoveX - historicalX) / sliceTime * 15;
+  historicalX = currentMoveX;
+  timerTick = currentTick;
+});
+
+function triggerVelocityDeceleration() {
+  const frictionFactor = () => {
+    momentumVelocity *= 0.93;
+    gridViewport.scrollLeft -= momentumVelocity;
+    if (Math.abs(momentumVelocity) > 0.4) kineticLoopId = requestAnimationFrame(frictionFactor);
+  };
+  kineticLoopId = requestAnimationFrame(frictionFactor);
+}
+
+// ========== CLEAN INTEGRATED FILTER DISTRIBUTOR ==========
+document.querySelectorAll('.filter-link').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-link').forEach(l => l.classList.remove('active'));
+    btn.classList.add('active');
+    
+    closeActiveWorkspace();
+    generateDynamicMosaicTrack(btn.dataset.filter);
+  });
+});
+
+// Primary operational launch setup
+generateDynamicMosaicTrack();
+
+// Global key binding layout configurations
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeActiveWorkspace(); });
+</script>
+</body>
+</html>
